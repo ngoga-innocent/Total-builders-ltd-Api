@@ -15,9 +15,13 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.http import JsonResponse
 import json
+from django.conf import settings
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
 from django.views.decorators.csrf import csrf_exempt
+import logging
+
+logger = logging.getLogger(__name__)
 
 class ServicesListView(generics.ListAPIView):
     queryset = Services.objects.all()
@@ -54,8 +58,12 @@ def contact_view(request):
                 phone=phone,
                 message=message
             )
+        except Exception as e:
+            logger.exception("Failed to save contact message")
+            return JsonResponse({'success': False, 'message': str(e)}, status=500)
 
-            # Send email
+        # Send email. A mail failure must not discard an already-saved message.
+        try:
             html_content = render_to_string("emails/contact_email.html", {
                 'name': name,
                 'email': email,
@@ -66,15 +74,15 @@ def contact_view(request):
             send_mail(
                 subject=f"New Contact Message from {name}",
                 message=f"Name: {name}\nEmail: {email}\nPhone: {phone}\nMessage:\n{message}",  # Fallback plain text
-                from_email='totalbuilders@gmail.com',
-                recipient_list=['housemajorrwanda@gmail.com'],
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[settings.CONTACT_RECIPIENT],
                 fail_silently=False,
-                html_message=html_content,  # 💅 This is your pretty email
-)
+                html_message=html_content,  # Pretty HTML email
+            )
+        except Exception:
+            logger.exception("Contact message saved, but email delivery failed")
 
-            return JsonResponse({'success': True, 'message': 'Message received and saved!'})
-        except Exception as e:
-            return JsonResponse({'success': False, 'message': str(e)}, status=500)
+        return JsonResponse({'success': True, 'message': 'Message received and saved!'})
 
     return JsonResponse({'success': False, 'message': 'Only POST method allowed'}, status=405)
 @api_view(['POST'])
