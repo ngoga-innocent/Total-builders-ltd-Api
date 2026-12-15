@@ -23,6 +23,24 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
+def home(request):
+    return JsonResponse(
+        {
+            "name": "Total Builders Ltd API",
+            "status": "running",
+            "endpoints": {
+                "services": "/api/services/",
+                "projects": "/api/projects/",
+                "testimonials": "/api/testimonials/",
+                "clients": "/api/clients/",
+                "team": "/api/team/",
+                "contact": "/api/contact/",
+                "quote": "/api/submit-quote/",
+            },
+        }
+    )
+
 class ServicesListView(generics.ListAPIView):
     queryset = Services.objects.all()
     serializer_class = ServicesSerializer
